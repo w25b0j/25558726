@@ -1,0 +1,15 @@
+[Unit]
+Description=lofi panel Cloudflare quick tunnel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/env cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8000
+DynamicUser=yes
+Restart=always
+RestartSec=10
+CPUWeight=1000
+OOMScoreAdjust=-800
+
+[Install]
+WantedBy=multi-user.target
