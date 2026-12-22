@@ -278,6 +278,7 @@ def delete_project(project_id: int, user: models.User = Depends(get_current_user
         if p.container_id:
             docker_runner.remove_container(p.container_id)
         shutil.rmtree(project_dir(p.slug), ignore_errors=True)
+        docker_runner.purge(p.slug)
         db.delete(p)
         db.commit()
         return {"ok": True}
