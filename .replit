@@ -1,0 +1,11 @@
+modules = ["python-3.12", "nodejs-20"]
+run = "pip install -r backend/requirements.txt && python3 start.py"
+
+[deployment]
+deploymentTarget = "gce"
+build = ["pip", "install", "-r", "backend/requirements.txt"]
+run = ["python3", "start.py"]
+
+[[ports]]
+localPort = 8000
+externalPort = 80
