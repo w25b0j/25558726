@@ -1,11 +1,13 @@
 """Docker-free runner for Railway / Replit: each project is a child process.
 NOTE: no isolation. Hosted code runs as the same user as the panel."""
-import os, signal, subprocess, sys, time
+import os, shutil, signal, subprocess, sys, time
 from collections import deque
 import psutil
 from fastapi import HTTPException
 
 BASE = os.getenv("LOFI_BASE", "/data")
+# Installed packages are rebuildable, so they stay on the container disk, not the volume.
+VENVS = os.getenv("LOFI_VENVS", "/tmp/lofi-venvs")
 _procs, _ps = {}, {}
 
 def _log(cid):
@@ -26,7 +28,7 @@ def run_container(project_dir, runtime, entrypoint, slug, env_vars):
     os.makedirs(os.path.dirname(_log(cid)), exist_ok=True)
     # clean environment: the panel's secrets are not handed to hosted code
     env = {"PATH": os.environ.get("PATH", ""), "LANG": "C.UTF-8", **(env_vars or {}),
-           "PORT": str(port), "HOME": home, "LOFI_VENV": os.path.join(home, "venv"),
+           "PORT": str(port), "HOME": home, "LOFI_VENV": os.path.join(VENVS, slug),
            "PYTHONUNBUFFERED": "1"}
     with open(_log(cid), "wb") as out:
         p = subprocess.Popen(cmd, cwd=project_dir, env=env, stdin=subprocess.PIPE,
@@ -55,6 +57,15 @@ def stop_container(cid):
 def remove_container(cid):
     stop_container(cid)
     _procs.pop(cid, None)
+
+def purge(slug):
+    """Delete everything a removed project left outside its source folder."""
+    for path in (os.path.join(BASE, "homes", slug), os.path.join(VENVS, slug)):
+        shutil.rmtree(path, ignore_errors=True)
+    try:
+        os.remove(_log("proc-" + slug))
+    except FileNotFoundError:
+        pass
 
 def start_container(cid):
     raise HTTPException(404, "Process is gone, press Restart")

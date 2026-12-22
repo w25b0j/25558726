@@ -338,6 +338,9 @@ def health_check(host_port: int, timeout: float = 4.0) -> bool:
     except Exception:
         return False
 
+def purge(slug):
+    """Docker containers keep nothing outside the project folder."""
+
 if os.getenv("RUNNER") == "process":  # Railway / Replit: no Docker available
     from .process_runner import (ping, run_container, is_running, stop_container, remove_container,
-                                 start_container, tail_logs, build_state, stream_logs, send_stdin, stats)
+                                 start_container, tail_logs, build_state, stream_logs, send_stdin, stats, purge)

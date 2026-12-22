@@ -7,6 +7,10 @@ base = Path(os.getenv("LOFI_BASE") or ("/data" if os.path.isdir("/data") else ro
 for sub in ("projects", "tunnels", "logs", "bin"):
     (base / sub).mkdir(parents=True, exist_ok=True)
 
+# Older releases installed packages on the volume; remove them to free space.
+for old in base.glob("homes/*/venv"):
+    shutil.rmtree(old, ignore_errors=True)
+
 def saved(name, make):
     f = base / name
     if not f.exists():
